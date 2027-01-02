@@ -3686,11 +3686,11 @@ describe('Chart', function() {
       expect(chart.getActiveElements()[0].element).toBe(points[2]);
     });
 
-    function shiftPoint(chart) {
+    function shiftPoint(chart, value = 4) {
       chart.data.labels.shift();
       chart.data.labels.push('d');
       chart.data.datasets[0].data.shift();
-      chart.data.datasets[0].data.push(4);
+      chart.data.datasets[0].data.push(value);
       chart.update();
     }
 
@@ -3712,6 +3712,53 @@ describe('Chart', function() {
       expect(point.options.radius).toBe(8);
       expect(chart.tooltip.opacity).toBe(1);
       expect(chart.tooltip.title).toEqual(['c']);
+    });
+
+    it('moves the hover set by code to the point that took the index', function() {
+      const chart = acquirePointChart();
+      const points = chart.getDatasetMeta(0).data;
+      const last = [{datasetIndex: 0, index: 2}];
+      chart.setActiveElements(last);
+      shiftPoint(chart);
+      expect(chart.getActiveElements()).toEqual([{datasetIndex: 0, index: 1, element: points[1]}]);
+
+      chart.setActiveElements(last);
+
+      expect(points.map(point => point.options.radius)).toEqual([3, 3, 8]);
+      expect(points.map(point => point.active)).toEqual([false, false, true]);
+    });
+
+    it('keeps the last point and its tooltip selected by code when an earlier item is removed', function() {
+      const chart = acquirePointChart();
+      const point = chart.getDatasetMeta(0).data[2];
+      const last = [{datasetIndex: 0, index: 2}];
+      chart.setActiveElements(last);
+      chart.tooltip.setActiveElements(last, {x: point.x, y: point.y});
+
+      chart.data.labels.shift();
+      chart.data.datasets[0].data.shift();
+      chart.update();
+
+      expect(point.options.radius).toBe(8);
+      expect(chart.tooltip.opacity).toBe(1);
+      expect(chart.tooltip.title).toEqual(['c']);
+    });
+
+    it('gives a point that leaves the pointer after a shift the style of its own item', async function() {
+      const chart = acquireChart({
+        type: 'line',
+        data: {
+          labels: ['a', 'b', 'c'],
+          datasets: [{data: [1, 2, 3], pointBackgroundColor: ({raw}) => raw > 2 ? 'red' : 'green'}]
+        }
+      });
+      const points = chart.getDatasetMeta(0).data;
+      await triggerMouseEvent(chart, 'mousemove', points[2]);
+
+      shiftPoint(chart, 1);
+
+      expect(points.map(point => point.active)).toEqual([false, false, false]);
+      expect(points.map(point => point.options.backgroundColor)).toEqual(['green', 'red', 'green']);
     });
 
     it('keeps a programmatic tooltip that ignores the chart pointer replay', async function() {

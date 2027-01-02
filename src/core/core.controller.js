@@ -623,7 +623,7 @@ class Chart {
    * @private
    */
   _deactivateHidden() {
-    const lastActive = this._active;
+    const lastActive = this._active = this._followActive(this._active);
     if (!lastActive.length) {
       return;
     }
@@ -1374,6 +1374,33 @@ class Chart {
       // An index past the data has no element left: its data item was removed.
       return !!controller && !!controller._cachedMeta.data[item.index] && controller._isDataVisible(item.index);
     };
+  }
+
+  /**
+   * An update can move the elements within their dataset. Gives each item the index that its
+   * element has now. An item whose element is gone keeps its index.
+   * The tooltip uses it for its own active elements.
+   * @param {import('../types/index.js').ActiveElement[]} items
+   * @returns {import('../types/index.js').ActiveElement[]}
+   * @private
+   */
+  _followActive(items) {
+    let move = 0; // Usually the same for all items, so that of the last one is tried first
+    return items.map((item) => {
+      const {datasetIndex, index, element} = item;
+      const meta = this._metasets[datasetIndex];
+      if (!meta) {
+        return item;
+      }
+      if (meta.data[index + move] !== element) {
+        const current = meta.data.indexOf(element);
+        if (current === -1) {
+          return item;
+        }
+        move = current - index;
+      }
+      return move ? {...item, index: index + move} : item;
+    });
   }
 
   /**

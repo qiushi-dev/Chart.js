@@ -1161,7 +1161,7 @@ export class Tooltip extends Element {
    * @private
    */
   _dropHiddenActive() {
-    const lastActive = this._active;
+    const lastActive = this._active = this.chart._followActive(this._active);
     const active = this.chart._filterActive(lastActive);
     if (active.length !== lastActive.length) {
       this._active = active;
