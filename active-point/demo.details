@@ -1,0 +1,7 @@
+---
+ name: Chart.js, active point after the data has moved
+ description: Click the last point, add a reading, click the last point again
+ authors:
+   - Qiushi Chen
+ wrap: b
+...
