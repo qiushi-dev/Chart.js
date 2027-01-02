@@ -1,0 +1,28 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Chart.js: active point after the data has moved</title>
+<style>body{font:16px system-ui;margin:24px;max-width:720px}button{font:inherit;padding:6px 14px}</style>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.5/dist/chart.umd.min.js"></script>
+<p>1. Click the last point. 2. Click "Add a reading". 3. Click the last point again.<br>The tooltip is right, but the large (active) point is still the old one.</p>
+<button id="add">Add a reading</button>
+<div><canvas id="chart"></canvas></div>
+<script>
+  const chart = new Chart('chart', {
+    type: 'line',
+    data: {
+      labels: ['10:00', '10:01', '10:02', '10:03'],
+      datasets: [{label: 'Temperature', data: [32, 38, 61, 40], pointRadius: 6, pointHoverRadius: 14}]
+    },
+    options: {events: ['click'], scales: {y: {min: 20, max: 70}}}
+  });
+  const readings = [55, 47, 36, 58];
+  let minute = 4;
+  document.getElementById('add').onclick = () => {
+    const {labels, datasets: [{data}]} = chart.data;
+    labels.shift();
+    data.shift();
+    labels.push(`10:0${minute % 10}`);
+    data.push(readings[minute++ % readings.length]);
+    chart.update();
+  };
+</script>
